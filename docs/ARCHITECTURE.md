@@ -219,3 +219,7 @@ Phase 0 Brand → 1 Foundation → 2 Public Marketplace → 3 User Accounts → 
 2. Local email testing: Mailpit (free) – ok?
 3. Package manager: `npm` හෝ `pnpm`?
 4. Hosting (staging) ඉදිරියට තීරණය කරන්න (Phase 10 වලදී).
+
+## Decision log
+
+- Task 15: Auth.js Credentials provider supports only JWT sessions (not database sessions). Using JWT (7 days, httpOnly cookie). Server-side session revocation is to be added in Task 75.
