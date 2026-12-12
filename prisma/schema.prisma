@@ -1,0 +1,24 @@
+// GodakApp database schema (Phase 1: foundation).
+// More models are added task by task. See docs/ARCHITECTURE.md section 4.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Central key/value settings (brand name, tagline, logo, colors, ...).
+/// Read through the `settings` module only; never hard-code these values.
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("site_settings")
+}
