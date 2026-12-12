@@ -1,6 +1,12 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { authenticate } from "@/modules/auth";
+import { authenticate, EmailNotVerifiedError } from "@/modules/auth";
+
+// Lets the login form show a specific message. It is only thrown after the
+// password was correct, so it does not reveal which emails are registered.
+class EmailNotVerifiedSignin extends CredentialsSignin {
+  code = "email_not_verified";
+}
 
 // Credentials provider only supports JWT sessions (stored in an httpOnly cookie).
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -9,7 +15,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     Credentials({
       credentials: { email: {}, password: {} },
-      authorize: (credentials) => authenticate(credentials),
+      authorize: async (credentials) => {
+        try {
+          return await authenticate(credentials);
+        } catch (e) {
+          if (e instanceof EmailNotVerifiedError) throw new EmailNotVerifiedSignin();
+          throw e;
+        }
+      },
     }),
   ],
   callbacks: {

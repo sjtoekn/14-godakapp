@@ -48,6 +48,14 @@ services:
       - s3_data:/usr/src/app/localData
       - s3_metadata:/usr/src/app/localMetadata
 
+  # Local email catcher (dev only). SMTP on :1025, web UI at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   postgres_data:
   redis_data:

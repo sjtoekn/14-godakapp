@@ -1,4 +1,5 @@
 import { usersRepository } from "@/modules/users";
+import { sendVerificationEmailInBackground } from "./email-flows";
 import { hashPassword, verifyPassword } from "./password";
 import { loginSchema, type RegisterInput } from "./schemas";
 
@@ -8,16 +9,24 @@ export class EmailTakenError extends Error {
   }
 }
 
+export class EmailNotVerifiedError extends Error {
+  constructor() {
+    super("email_not_verified");
+  }
+}
+
 export async function registerUser(input: RegisterInput) {
   if (await usersRepository.findByEmail(input.email)) throw new EmailTakenError();
 
   const passwordHash = await hashPassword(input.password);
   try {
-    return await usersRepository.createWithDefaultRole({
+    const user = await usersRepository.createWithDefaultRole({
       email: input.email,
       passwordHash,
       name: input.name,
     });
+    sendVerificationEmailInBackground(user);
+    return user;
   } catch (e) {
     // Unique violation: two registrations with the same email raced.
     if ((e as { code?: string }).code === "P2002") throw new EmailTakenError();
@@ -44,6 +53,7 @@ export async function authenticate(credentials: unknown): Promise<AuthUser | nul
   }
   if (!(await verifyPassword(user.passwordHash, password))) return null;
   if (user.status !== "ACTIVE") return null;
+  if (!user.emailVerifiedAt) throw new EmailNotVerifiedError();
 
   return {
     id: user.id,

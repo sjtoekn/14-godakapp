@@ -23,6 +23,12 @@ const schema = z.object({
     .transform((v) => v === "true"),
 
   AUTH_SECRET: z.string().min(16),
+
+  SMTP_HOST: z.string().min(1),
+  SMTP_PORT: z.coerce.number().int().positive(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  MAIL_FROM: z.string().min(1),
 });
 
 export type Env = z.infer<typeof schema>;

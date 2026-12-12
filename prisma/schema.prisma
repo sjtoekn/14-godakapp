@@ -66,10 +66,11 @@ model User {
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
 
-  language  Language?  @relation(fields: [preferredLanguage], references: [code])
-  country   Country?   @relation(fields: [countryCode], references: [code])
-  roles     UserRole[]
-  auditLogs AuditLog[]
+  language   Language?   @relation(fields: [preferredLanguage], references: [code])
+  country    Country?    @relation(fields: [countryCode], references: [code])
+  roles      UserRole[]
+  auditLogs  AuditLog[]
+  authTokens AuthToken[]
 
   @@index([status])
   @@map("users")
@@ -167,4 +168,27 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+/// One-time tokens for email verification and password reset.
+/// Only the SHA-256 hash is stored; the raw token exists only in the emailed link.
+model AuthToken {
+  id        String        @id @default(cuid())
+  userId    String
+  type      AuthTokenType
+  tokenHash String        @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@index([expiresAt])
+  @@map("auth_tokens")
 }

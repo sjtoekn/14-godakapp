@@ -20,4 +20,12 @@ export const usersRepository = {
       },
     });
   },
+
+  markEmailVerified(id: string) {
+    return db.user.updateMany({ where: { id, emailVerifiedAt: null }, data: { emailVerifiedAt: new Date() } });
+  },
+
+  setPassword(id: string, passwordHash: string) {
+    return db.user.update({ where: { id }, data: { passwordHash } });
+  },
 };
