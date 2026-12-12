@@ -10,6 +10,12 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_DELETION
+}
+
 /// Central key/value settings (brand name, tagline, logo, colors, ...).
 /// Read through the `settings` module only; never hard-code these values.
 model SiteSetting {
@@ -21,4 +27,144 @@ model SiteSetting {
   updatedAt DateTime @updatedAt
 
   @@map("site_settings")
+}
+
+model Language {
+  code       String  @id // BCP-47 style: "en", "si"
+  name       String
+  nativeName String
+  isEnabled  Boolean @default(false)
+  isDefault  Boolean @default(false)
+  isRtl      Boolean @default(false)
+
+  users                User[]
+  categoryTranslations CategoryTranslation[]
+
+  @@map("languages")
+}
+
+model Country {
+  code            String  @id // ISO 3166-1 alpha-2
+  name            String
+  defaultCurrency String // ISO 4217
+  isEnabled       Boolean @default(false)
+
+  users User[]
+
+  @@map("countries")
+}
+
+model User {
+  id                String     @id @default(cuid())
+  email             String     @unique
+  emailVerifiedAt   DateTime?
+  passwordHash      String?
+  name              String?
+  status            UserStatus @default(ACTIVE)
+  preferredLanguage String?
+  countryCode       String?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  language  Language?  @relation(fields: [preferredLanguage], references: [code])
+  country   Country?   @relation(fields: [countryCode], references: [code])
+  roles     UserRole[]
+  auditLogs AuditLog[]
+
+  @@index([status])
+  @@map("users")
+}
+
+model Role {
+  id          String  @id @default(cuid())
+  key         String  @unique // super_admin, admin, app_reviewer, ...
+  name        String
+  description String?
+  isSystem    Boolean @default(true)
+
+  permissions RolePermission[]
+  users       UserRole[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String  @id @default(cuid())
+  key         String  @unique // e.g. "apps.review"
+  description String?
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId     String
+  roleId     String
+  assignedBy String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  translations CategoryTranslation[]
+
+  @@index([isActive, sortOrder])
+  @@map("categories")
+}
+
+model CategoryTranslation {
+  categoryId   String
+  languageCode String
+  name         String
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  language Language @relation(fields: [languageCode], references: [code])
+
+  @@id([categoryId, languageCode])
+  @@map("category_translations")
+}
+
+/// Append-only record of privileged actions.
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
 }
