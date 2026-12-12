@@ -1,0 +1,55 @@
+# Local development services only. NOT for production.
+# Default credentials below are dev-only placeholders.
+name: godakapp
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-godakapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-godakapp_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-godakapp}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # S3-compatible object storage for local development (APKs, images).
+  # Endpoint: http://localhost:8000  (use path-style access)
+  s3:
+    image: zenko/cloudserver:latest
+    restart: unless-stopped
+    environment:
+      SCALITY_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-godakapp_s3}
+      SCALITY_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-godakapp_s3_dev_secret}
+      REMOTE_MANAGEMENT_DISABLE: "1"
+    ports:
+      - "8000:8000"
+    volumes:
+      - s3_data:/usr/src/app/localData
+      - s3_metadata:/usr/src/app/localMetadata
+
+volumes:
+  postgres_data:
+  redis_data:
+  s3_data:
+  s3_metadata:
